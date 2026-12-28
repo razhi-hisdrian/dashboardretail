@@ -1,0 +1,2067 @@
+import React, { useState, useEffect, useMemo } from "react";
+
+// Inline SVG Icon helper to avoid lucide-react forwardRef compatibility issues
+const Icon = ({ path, className = "w-4 h-4", ...props }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    {...props}
+  >
+    {path}
+  </svg>
+);
+
+const LayoutDashboard = (p) => <Icon {...p} path={<><rect width="7" height="9" x="3" y="3" rx="1" /><rect width="7" height="5" x="14" y="3" rx="1" /><rect width="7" height="9" x="14" y="12" rx="1" /><rect width="7" height="5" x="3" y="16" rx="1" /></>} />;
+const FilePlus2 = (p) => <Icon {...p} path={<><path d="M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v4" /><path d="M14 2v4a2 2 0 0 0 2 2h4" /><path d="M3 15h6" /><path d="M6 12v6" /></>} />;
+const FileCheck2 = (p) => <Icon {...p} path={<><path d="M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v4" /><path d="M14 2v4a2 2 0 0 0 2 2h4" /><path d="m3 15 2 2 4-4" /></>} />;
+const MailCheck = (p) => <Icon {...p} path={<><path d="M22 13V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h8" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /><path d="m16 19 2 2 4-4" /></>} />;
+const ShieldCheck = (p) => <Icon {...p} path={<><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /><path d="m9 12 2 2 4-4" /></>} />;
+const Download = (p) => <Icon {...p} path={<><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" x2="12" y1="15" y2="3" /></>} />;
+const Upload = (p) => <Icon {...p} path={<><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" x2="12" y1="3" y2="15" /></>} />;
+const Search = (p) => <Icon {...p} path={<><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></>} />;
+const ChevronRight = (p) => <Icon {...p} path={<path d="m9 18 6-6-6-6" />} />;
+const X = (p) => <Icon {...p} path={<><path d="M18 6 6 18" /><path d="m6 6 12 12" /></>} />;
+const CheckCircle2 = (p) => <Icon {...p} path={<><circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" /></>} />;
+const Send = (p) => <Icon {...p} path={<><path d="m22 2-7 20-4-9-9-4Z" /><path d="M22 2 11 13" /></>} />;
+const RotateCcw = (p) => <Icon {...p} path={<><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></>} />;
+const Plus = (p) => <Icon {...p} path={<><path d="M5 12h14" /><path d="M12 5v14" /></>} />;
+const Sparkles = (p) => <Icon {...p} path={<><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" /></>} />;
+const Menu = (p) => <Icon {...p} path={<><line x1="4" x2="20" y1="12" y2="12" /><line x1="4" x2="20" y1="6" y2="6" /><line x1="4" x2="20" y1="18" y2="18" /></>} />;
+const Lock = (p) => <Icon {...p} path={<><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></>} />;
+
+/**
+ * BCA Insurance PKS Hub - Interactive Workflow Mockup
+ * Single-file React application with localStorage persistence.
+ */
+
+const STORAGE_KEY = "bcai_pks_hub_state_v1";
+
+const STAGES = [
+  { id: "form_1", label: "Form 1 (Inisiasi)", progress: 15 },
+  { id: "form_2", label: "Form 2 & Legalitas", progress: 35 },
+  { id: "review_bs", label: "Review BS", progress: 50 },
+  { id: "prodev_pks", label: "Prodev PKS & Wording", progress: 70 },
+  { id: "ttd_direktur", label: "TTD Direktur", progress: 88 },
+  { id: "live", label: "Live / Go-Live", progress: 100 },
+];
+
+const INITIAL_DEALS = [
+  {
+    id: "DEAL-001",
+    company: "PT TANGS CIPTA SARANA",
+    merchant: "TANGS PONSEL",
+    wilayah: "Wilayah 3",
+    cabang: "Pekanbaru",
+    pic: "Alex Noviana",
+    unit: "Marketing Cabang",
+    sinergiBca: true,
+    address: "JL HR SOEBRANTAS BLOK C NO 05 RT 003 RW 011, SIDOMULYO BARAT, TAMPAN",
+    city: "PEKANBARU, RIAU",
+    products: ["EEI", "EW"],
+    monthlySalesPotential: 400000000,
+    monthlyVolume: 100,
+    estAnnualPremium: 480000000,
+    existingPartner: "Cermati dan Qoala (Premi 50jt/bln, Akuisisi 40%)",
+    stage: "form_2",
+    status: "Active",
+    targetLive: "2027-02-15",
+    legalDocs: {
+      npwp: true,
+      ktpDirektur: true,
+      siup: true,
+      akta: false,
+      noSanction: true,
+      noBankruptcy: true,
+      noNegativeNews: true,
+    },
+    scheme: {
+      product: "Electronic Equipment Insurance (EEI)",
+      premiType: "Tiering",
+      coverage: "All Risks",
+      indemnity: "Indemnity",
+      commission: "25% (excl. pajak)",
+      channel: "Uploader",
+      whitelabel: false,
+    },
+    wordingChecklist: {
+      indemnityClause: true,
+      ojkDataApproval: false,
+      commissionTax: true,
+      slaClaim: true,
+    },
+    form1Uploaded: "Form1_TangsPonsel_Pekanbaru.docx",
+    form2Uploaded: "Form2_TangsPonsel_Draft.docx",
+    finalPksFile: null,
+    notes: [
+      {
+        author: "Alex Noviana (Marketing)",
+        time: "2026-12-22 10:15",
+        text: "Form 1 sudah dikirim via email. Potensi toko HP cukup kuat dengan Sinergi BCA.",
+      },
+      {
+        author: "Rina Wijaya (BS)",
+        time: "2026-12-26 14:30",
+        text: "Mohon lampirkan Akta Pendirian & Perubahan agar bisa lanjut ke Prodev.",
+      },
+    ],
+  },
+  {
+    id: "DEAL-002",
+    company: "CV. ALPHA ANUGERAH ABADI",
+    merchant: "Asia Bangunan",
+    wilayah: "Wilayah 3",
+    cabang: "Tasikmalaya",
+    pic: "Apip",
+    unit: "Marketing Cabang",
+    sinergiBca: false,
+    address: "Jl. KHZ Mustofa No. 112, Cihideung",
+    city: "TASIKMALAYA, JAWA BARAT",
+    products: ["MPAR"],
+    monthlySalesPotential: 220000000,
+    monthlyVolume: 180,
+    estAnnualPremium: 210000000,
+    existingPartner: "Belum ada",
+    stage: "form_1",
+    status: "Negosiasi",
+    targetLive: "2027-03-10",
+    legalDocs: {
+      npwp: true,
+      ktpDirektur: false,
+      siup: false,
+      akta: false,
+      noSanction: true,
+      noBankruptcy: true,
+      noNegativeNews: true,
+    },
+    scheme: {
+      product: "Movable Property All Risks (MPAR)",
+      premiType: "Rate",
+      coverage: "Partial Loss",
+      indemnity: "Indemnity",
+      commission: "20%",
+      channel: "Manual",
+      whitelabel: false,
+    },
+    wordingChecklist: {
+      indemnityClause: false,
+      ojkDataApproval: false,
+      commissionTax: false,
+      slaClaim: false,
+    },
+    form1Uploaded: "Form1_AsiaBangunan_Tasik.docx",
+    form2Uploaded: null,
+    finalPksFile: null,
+    notes: [
+      {
+        author: "Apip (Marketing)",
+        time: "2026-12-20 09:00",
+        text: "Masih tahap negosiasi awal rate premi dan skema pengiriman data.",
+      },
+    ],
+  },
+  {
+    id: "DEAL-003",
+    company: "PT ARTHA JAYA MAS",
+    merchant: "Artha Jaya Electronics",
+    wilayah: "Wilayah 3",
+    cabang: "Tangerang",
+    pic: "Andhika",
+    unit: "Marketing Cabang",
+    sinergiBca: true,
+    address: "Ruko Alam Sutera Blok B No. 8",
+    city: "TANGERANG, BANTEN",
+    products: ["EEI", "EW"],
+    monthlySalesPotential: 650000000,
+    monthlyVolume: 320,
+    estAnnualPremium: 780000000,
+    existingPartner: "Broker Lokal",
+    stage: "ttd_direktur",
+    status: "Active",
+    targetLive: "2027-01-12",
+    legalDocs: {
+      npwp: true,
+      ktpDirektur: true,
+      siup: true,
+      akta: true,
+      noSanction: true,
+      noBankruptcy: true,
+      noNegativeNews: true,
+    },
+    scheme: {
+      product: "Extended Warranty (EW)",
+      premiType: "Tiering",
+      coverage: "All Risks",
+      indemnity: "Indemnity",
+      commission: "22%",
+      channel: "API",
+      whitelabel: true,
+    },
+    wordingChecklist: {
+      indemnityClause: true,
+      ojkDataApproval: true,
+      commissionTax: true,
+      slaClaim: true,
+    },
+    form1Uploaded: "Form1_ArthaJaya.docx",
+    form2Uploaded: "Form2_ArthaJaya_Signed.pdf",
+    finalPksFile: "FINAL_PKS_PT_Artha_Jaya_Mas_v1.pdf",
+    notes: [
+      {
+        author: "Dimas Pratama (Prodev)",
+        time: "2026-12-27 11:20",
+        text: "Final PKS sudah diunggah. Menunggu TTD Direktur Partner & Direktur BCAi.",
+      },
+    ],
+  },
+  {
+    id: "DEAL-004",
+    company: "PT Atalanta Multi Wisata",
+    merchant: "Atalanta Tour & Travel",
+    wilayah: "Wilayah 3",
+    cabang: "Tangerang",
+    pic: "Pretty",
+    unit: "Marketing Cabang",
+    sinergiBca: true,
+    address: "Jl. Boulevard Gading Serpong No. 45",
+    city: "TANGERANG, BANTEN",
+    products: ["Travel"],
+    monthlySalesPotential: 900000000,
+    monthlyVolume: 1200,
+    estAnnualPremium: 1150000000,
+    existingPartner: "Direct",
+    stage: "live",
+    status: "Sudah Berjalan",
+    targetLive: "2026-10-01",
+    legalDocs: {
+      npwp: true,
+      ktpDirektur: true,
+      siup: true,
+      akta: true,
+      noSanction: true,
+      noBankruptcy: true,
+      noNegativeNews: true,
+    },
+    scheme: {
+      product: "Travel Insurance",
+      premiType: "Rate",
+      coverage: "All Risks",
+      indemnity: "Indemnity",
+      commission: "18%",
+      channel: "API",
+      whitelabel: true,
+    },
+    wordingChecklist: {
+      indemnityClause: true,
+      ojkDataApproval: true,
+      commissionTax: true,
+      slaClaim: true,
+    },
+    form1Uploaded: "Form1_Atalanta.docx",
+    form2Uploaded: "Form2_Atalanta_Complete.pdf",
+    finalPksFile: "FINAL_PKS_Atalanta_SIGNED_BOTH.pdf",
+    notes: [
+      {
+        author: "Rina Wijaya (BS)",
+        time: "2026-10-05 16:00",
+        text: "Program sudah live dan berjalan normal dengan integrasi API.",
+      },
+    ],
+  },
+  {
+    id: "DEAL-005",
+    company: "PT Smailing Tour",
+    merchant: "Smailing Tours & Travel",
+    wilayah: "Wilayah 1",
+    cabang: "Jakarta Pusat",
+    pic: "Inge Chris / Steven",
+    unit: "Marketing Pusat",
+    sinergiBca: true,
+    address: "Wisma Smailing, Jl. Majapahit",
+    city: "JAKARTA PUSAT, DKI JAKARTA",
+    products: ["Travel", "PA"],
+    monthlySalesPotential: 1250000000,
+    monthlyVolume: 1850,
+    estAnnualPremium: 1420000000,
+    existingPartner: "Multi-insurer",
+    stage: "prodev_pks",
+    status: "Active",
+    targetLive: "2027-02-28",
+    legalDocs: {
+      npwp: true,
+      ktpDirektur: true,
+      siup: true,
+      akta: true,
+      noSanction: true,
+      noBankruptcy: true,
+      noNegativeNews: true,
+    },
+    scheme: {
+      product: "Travel Insurance",
+      premiType: "Tiering",
+      coverage: "All Risks",
+      indemnity: "Indemnity",
+      commission: "20%",
+      channel: "API",
+      whitelabel: true,
+    },
+    wordingChecklist: {
+      indemnityClause: true,
+      ojkDataApproval: true,
+      commissionTax: false,
+      slaClaim: true,
+    },
+    form1Uploaded: "Form1_SmailingTour.docx",
+    form2Uploaded: "Form2_SmailingTour_Draft.docx",
+    finalPksFile: null,
+    notes: [
+      {
+        author: "Dimas Pratama (Prodev)",
+        time: "2026-12-28 08:45",
+        text: "Drafting klausula komisi & SLA untuk korespondensi Inge Chris / Steven.",
+      },
+    ],
+  },
+];
+
+const INITIAL_CONTACTS = [
+  {
+    id: "C-1",
+    role: "Marketing Cabang",
+    name: "Alex Noviana",
+    scope: "Wilayah 3 - Pekanbaru",
+    email: "alex.noviana@bcainsurance-demo.co.id",
+    active: true,
+  },
+  {
+    id: "C-2",
+    role: "Marketing Cabang",
+    name: "Apip & Andhika",
+    scope: "Wilayah 3 - Tasikmalaya & Tangerang",
+    email: "marketing.w3@bcainsurance-demo.co.id",
+    active: true,
+  },
+  {
+    id: "C-3",
+    role: "Business Strategy",
+    name: "Tim BS Nasional",
+    scope: "Semua Wilayah & Cabang",
+    email: "bs.strategy@bcainsurance-demo.co.id",
+    active: true,
+  },
+  {
+    id: "C-4",
+    role: "Product Development",
+    name: "Dimas Pratama (Prodev)",
+    scope: "PKS Drafting & Wording",
+    email: "prodev.pks@bcainsurance-demo.co.id",
+    active: true,
+  },
+  {
+    id: "C-5",
+    role: "Legal & Approval",
+    name: "Divisi Legal & Kepatuhan",
+    scope: "Review Klausula & Direksi",
+    email: "legal.approval@bcainsurance-demo.co.id",
+    active: true,
+  },
+];
+
+const INITIAL_RULES = [
+  {
+    id: "R-1",
+    event: "Form 1 Submitted",
+    description: "Notifikasi inisiasi awal ke BS & Marketing pengaju",
+    recipients: ["Business Strategy", "Marketing Cabang"],
+    enabled: true,
+  },
+  {
+    id: "R-2",
+    event: "Form 2 + Legal Complete",
+    description: "Trigger antrean penyusunan PKS & wording ke Prodev",
+    recipients: ["Product Development", "Business Strategy"],
+    enabled: true,
+  },
+  {
+    id: "R-3",
+    event: "Final PKS Uploaded",
+    description: "Marketing dapat mengunduh Final PKS untuk TTD Direktur",
+    recipients: ["Marketing Cabang", "Legal & Approval"],
+    enabled: true,
+  },
+  {
+    id: "R-4",
+    event: "Overdue Target Live",
+    description: "Alert eskalasi ke BS jika mendekati target Go-Live",
+    recipients: ["Business Strategy"],
+    enabled: true,
+  },
+];
+
+const INITIAL_EMAIL_LOGS = [
+  {
+    id: "MAIL-104",
+    timestamp: "2026-12-28 08:46",
+    event: "Form 2 + Legal Complete",
+    to: "prodev.pks@bcainsurance-demo.co.id, bs.strategy@bcainsurance-demo.co.id",
+    subject: "[BCAi PKS Hub] Pengajuan PKS Baru: PT Smailing Tour (DEAL-005)",
+    status: "Delivered",
+    body: "Halo Tim Prodev, Form 2 & dokumen legalitas untuk PT Smailing Tour telah lengkap. Mohon penyiapan draft PKS dan wording klausula.",
+  },
+  {
+    id: "MAIL-103",
+    timestamp: "2026-12-27 11:22",
+    event: "Final PKS Uploaded",
+    to: "marketing.w3@bcainsurance-demo.co.id, legal.approval@bcainsurance-demo.co.id",
+    subject: "[BCAi PKS Hub] Final PKS Siap Diunduh: PT ARTHA JAYA MAS (DEAL-003)",
+    status: "Delivered",
+    body: "Final PKS (FINAL_PKS_PT_Artha_Jaya_Mas_v1.pdf) telah tersedia di portal. Silakan lanjutkan proses TTD Direktur Partner & Direktur BCAinsurance.",
+  },
+  {
+    id: "MAIL-102",
+    timestamp: "2026-12-22 10:18",
+    event: "Form 1 Submitted",
+    to: "alex.noviana@bcainsurance-demo.co.id, bs.strategy@bcainsurance-demo.co.id",
+    subject: "[BCAi PKS Hub] Inisiasi Form 1: PT TANGS CIPTA SARANA (TANGS PONSEL)",
+    status: "Delivered",
+    body: "Inisiasi kerjasama Sinergi BCA untuk TANGS PONSEL (Pekanbaru) tercatat dengan potensi penjualan IDR 400.000.000/bulan.",
+  },
+];
+
+function formatIDR(num) {
+  if (!num && num !== 0) return "Rp 0";
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(num);
+}
+
+function getStageMeta(stageId) {
+  return STAGES.find((s) => s.id === stageId) || STAGES[0];
+}
+
+export default function App() {
+  // Load persisted state safely
+  const loadState = () => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      return JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  };
+
+  const saved = useMemo(() => loadState(), []);
+
+  const [role, setRole] = useState(saved?.role || "bs"); // 'marketing' | 'bs' | 'prodev'
+  const [activeTab, setActiveTab] = useState(saved?.activeTab || "dashboard"); // 'dashboard' | 'forms' | 'prodev' | 'emails'
+  const [deals, setDeals] = useState(saved?.deals || INITIAL_DEALS);
+  const [contacts, setContacts] = useState(saved?.contacts || INITIAL_CONTACTS);
+  const [rules, setRules] = useState(saved?.rules || INITIAL_RULES);
+  const [emailLogs, setEmailLogs] = useState(saved?.emailLogs || INITIAL_EMAIL_LOGS);
+
+  const [selectedDealId, setSelectedDealId] = useState(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [toast, setToast] = useState(null);
+
+  // Filters
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterWilayah, setFilterWilayah] = useState("ALL");
+  const [filterStage, setFilterStage] = useState("ALL");
+  const [filterProduct, setFilterProduct] = useState("ALL");
+
+  // Form 1 & Form 2 Wizard State
+  const [formTab, setFormTab] = useState("form1"); // 'form1' | 'form2'
+  const [form1Data, setForm1Data] = useState({
+    pic: "Alex Noviana",
+    cabang: "Pekanbaru",
+    wilayah: "Wilayah 3",
+    sinergiBca: true,
+    company: "",
+    merchant: "",
+    address: "",
+    city: "",
+    category: "Toko Handphone",
+    monthlySalesPotential: "400000000",
+    monthlyVolume: "100",
+    products: ["EEI", "EW"],
+    existingPartner: "",
+    form1File: "Form1_Inisiasi_Digital.docx",
+  });
+
+  const [form2DealId, setForm2DealId] = useState("DEAL-001");
+  const [form2Data, setForm2Data] = useState({
+    npwp: "01.234.567.8-211.000",
+    contactPic: "Inge Chris / Steven",
+    contactEmail: "inge.chris@smailingtour.co.id",
+    product: "Electronic Equipment Insurance (EEI)",
+    premiType: "Tiering",
+    coverage: "All Risks",
+    commission: "22% (excl. pajak)",
+    channel: "Uploader",
+    whitelabel: false,
+    npwpOk: true,
+    ktpOk: true,
+    siupOk: true,
+    aktaOk: true,
+    noSanction: true,
+    noBankruptcy: true,
+    noNegativeNews: true,
+    form2File: "Form2_Pengajuan_Lengkap.pdf",
+  });
+
+  // Email directory add form
+  const [newContact, setNewContact] = useState({
+    role: "Marketing Cabang",
+    name: "",
+    scope: "Wilayah 3",
+    email: "",
+  });
+
+  // Note input inside drawer
+  const [newNote, setNewNote] = useState("");
+
+  // Save to localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ role, activeTab, deals, contacts, rules, emailLogs })
+      );
+    } catch {
+      // Ignore storage quota issues
+    }
+  }, [role, activeTab, deals, contacts, rules, emailLogs]);
+
+  const showToast = (message, type = "success") => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 3600);
+  };
+
+  const dispatchEmail = (eventName, subject, body, extraRecipients = []) => {
+    const rule = rules.find((r) => r.event === eventName);
+    if (rule && !rule.enabled) return;
+
+    const matchedEmails = contacts
+      .filter((c) => c.active && rule?.recipients?.includes(c.role))
+      .map((c) => c.email);
+    const allRecipients = Array.from(new Set([...matchedEmails, ...extraRecipients]));
+
+    const now = new Date();
+    const ts = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(
+      now.getDate()
+    ).padStart(2, "0")} ${String(now.getHours()).padStart(2, "0")}:${String(
+      now.getMinutes()
+    ).padStart(2, "0")}`;
+
+    const entry = {
+      id: `MAIL-${Math.floor(105 + Math.random() * 890)}`,
+      timestamp: ts,
+      event: eventName,
+      to: allRecipients.length ? allRecipients.join(", ") : "bs.strategy@bcainsurance-demo.co.id",
+      subject,
+      status: "Delivered",
+      body,
+    };
+
+    setEmailLogs((prev) => [entry, ...prev]);
+  };
+
+  // Role-based scoping: Marketing Cabang sees Wilayah 3 by default; BS & Prodev see all
+  const scopedDeals = useMemo(() => {
+    return deals.filter((d) => {
+      if (role === "marketing" && d.wilayah !== "Wilayah 3") return false;
+      if (role === "bs" && filterWilayah !== "ALL" && d.wilayah !== filterWilayah) return false;
+      if (filterStage !== "ALL" && d.stage !== filterStage) return false;
+      if (filterProduct !== "ALL" && !d.products.includes(filterProduct)) return false;
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        const hit =
+          d.company.toLowerCase().includes(q) ||
+          d.merchant.toLowerCase().includes(q) ||
+          d.cabang.toLowerCase().includes(q) ||
+          d.pic.toLowerCase().includes(q) ||
+          d.id.toLowerCase().includes(q);
+        if (!hit) return false;
+      }
+      return true;
+    });
+  }, [deals, role, filterWilayah, filterStage, filterProduct, searchQuery]);
+
+  const kpis = useMemo(() => {
+    const base = role === "marketing" ? deals.filter((d) => d.wilayah === "Wilayah 3") : deals;
+    const total = base.length;
+    const activePks = base.filter((d) => ["prodev_pks", "ttd_direktur", "live"].includes(d.stage)).length;
+    const pendingProdev = base.filter((d) => ["form_2", "review_bs", "prodev_pks"].includes(d.stage)).length;
+    const liveCount = base.filter((d) => d.stage === "live").length;
+    const totalPremium = base.reduce((acc, d) => acc + (Number(d.estAnnualPremium) || 0), 0);
+    return { total, activePks, pendingProdev, liveCount, totalPremium };
+  }, [deals, role]);
+
+  const selectedDeal = useMemo(
+    () => deals.find((d) => d.id === selectedDealId) || null,
+    [deals, selectedDealId]
+  );
+
+  // Handlers
+  const handleResetDemo = () => {
+    localStorage.removeItem(STORAGE_KEY);
+    setRole("bs");
+    setActiveTab("dashboard");
+    setDeals(INITIAL_DEALS);
+    setContacts(INITIAL_CONTACTS);
+    setRules(INITIAL_RULES);
+    setEmailLogs(INITIAL_EMAIL_LOGS);
+    setSelectedDealId(null);
+    showToast("Data demo berhasil direset ke kondisi awal.", "info");
+  };
+
+  const handlePrefillForm1 = () => {
+    setForm1Data({
+      pic: "Alex Noviana",
+      cabang: "Pekanbaru",
+      wilayah: "Wilayah 3",
+      sinergiBca: true,
+      company: "PT SUMATERA GADAI MANDIRI",
+      merchant: "SUMATERA GADAI",
+      address: "Jl. Jenderal Sudirman No. 88, Marpoyan Damai",
+      city: "PEKANBARU, RIAU",
+      category: "Elektronik & Gadget",
+      monthlySalesPotential: "550000000",
+      monthlyVolume: "240",
+      products: ["EEI", "MPAR"],
+      existingPartner: "Qoala (Premi 35jt/bln)",
+      form1File: "Form1_SumateraGadai_Pekanbaru.docx",
+    });
+    showToast("Contoh data Form 1 (Pekanbaru) berhasil dimuat.", "info");
+  };
+
+  const handleSubmitForm1 = (e) => {
+    e.preventDefault();
+    if (!form1Data.company.trim() || !form1Data.merchant.trim()) {
+      showToast("Nama Perusahaan dan Nama Merchant wajib diisi.", "error");
+      return;
+    }
+    const monthly = Number(form1Data.monthlySalesPotential) || 0;
+    const newId = `DEAL-${String(deals.length + 1).padStart(3, "0")}`;
+    const newDeal = {
+      id: newId,
+      company: form1Data.company.toUpperCase(),
+      merchant: form1Data.merchant,
+      wilayah: form1Data.wilayah,
+      cabang: form1Data.cabang,
+      pic: form1Data.pic,
+      unit: "Marketing Cabang",
+      sinergiBca: form1Data.sinergiBca,
+      address: form1Data.address || "Alamat belum dilengkapi",
+      city: form1Data.city || form1Data.cabang.toUpperCase(),
+      products: form1Data.products.length ? form1Data.products : ["EEI"],
+      monthlySalesPotential: monthly,
+      monthlyVolume: Number(form1Data.monthlyVolume) || 50,
+      estAnnualPremium: Math.round(monthly * 1.15),
+      existingPartner: form1Data.existingPartner || "Belum ada",
+      stage: "form_1",
+      status: "Active",
+      targetLive: "2027-04-01",
+      legalDocs: {
+        npwp: false,
+        ktpDirektur: false,
+        siup: false,
+        akta: false,
+        noSanction: true,
+        noBankruptcy: true,
+        noNegativeNews: true,
+      },
+      scheme: {
+        product: "Electronic Equipment Insurance (EEI)",
+        premiType: "Tiering",
+        coverage: "All Risks",
+        indemnity: "Indemnity",
+        commission: "20%",
+        channel: "Uploader",
+        whitelabel: false,
+      },
+      wordingChecklist: {
+        indemnityClause: false,
+        ojkDataApproval: false,
+        commissionTax: false,
+        slaClaim: false,
+      },
+      form1Uploaded: form1Data.form1File || "Form1_Inisiasi.docx",
+      form2Uploaded: null,
+      finalPksFile: null,
+      notes: [
+        {
+          author: `${form1Data.pic} (Marketing)`,
+          time: "Baru saja",
+          text: `Inisiasi Form 1 diinput via portal (${form1Data.category}).`,
+        },
+      ],
+    };
+
+    setDeals((prev) => [newDeal, ...prev]);
+    dispatchEmail(
+      "Form 1 Submitted",
+      `[BCAi PKS Hub] Inisiasi Form 1: ${newDeal.company} (${newId})`,
+      `Lead baru ${newDeal.company} (${newDeal.merchant}) di ${newDeal.cabang} - ${newDeal.wilayah} telah masuk ke pipeline dengan potensi ${formatIDR(
+        monthly
+      )}/bulan.`
+    );
+    showToast(`Form 1 tersimpan (${newId}) & email notifikasi terkirim.`, "success");
+    setActiveTab("dashboard");
+  };
+
+  const handleSubmitForm2 = (e) => {
+    e.preventDefault();
+    const legalComplete =
+      form2Data.npwpOk &&
+      form2Data.ktpOk &&
+      form2Data.siupOk &&
+      form2Data.aktaOk &&
+      form2Data.noSanction &&
+      form2Data.noBankruptcy &&
+      form2Data.noNegativeNews;
+
+    setDeals((prev) =>
+      prev.map((d) => {
+        if (d.id !== form2DealId) return d;
+        return {
+          ...d,
+          stage: legalComplete ? "prodev_pks" : "form_2",
+          form2Uploaded: form2Data.form2File || "Form2_Pengajuan.pdf",
+          legalDocs: {
+            npwp: form2Data.npwpOk,
+            ktpDirektur: form2Data.ktpOk,
+            siup: form2Data.siupOk,
+            akta: form2Data.aktaOk,
+            noSanction: form2Data.noSanction,
+            noBankruptcy: form2Data.noBankruptcy,
+            noNegativeNews: form2Data.noNegativeNews,
+          },
+          scheme: {
+            ...d.scheme,
+            product: form2Data.product,
+            premiType: form2Data.premiType,
+            coverage: form2Data.coverage,
+            commission: form2Data.commission,
+            channel: form2Data.channel,
+            whitelabel: form2Data.whitelabel,
+          },
+          notes: [
+            ...d.notes,
+            {
+              author: "Portal Form 2",
+              time: "Baru saja",
+              text: legalComplete
+                ? "Form 2 & seluruh dokumen legalitas lengkap. Otomatis diteruskan ke antrean Prodev PKS."
+                : "Form 2 disimpan sebagai draft (masih ada kelengkapan dokumen legalitas).",
+            },
+          ],
+        };
+      })
+    );
+
+    const targetDeal = deals.find((d) => d.id === form2DealId);
+    if (legalComplete) {
+      dispatchEmail(
+        "Form 2 + Legal Complete",
+        `[BCAi PKS Hub] Form 2 Lengkap -> Antrean Prodev: ${targetDeal?.company || form2DealId}`,
+        `Dokumen legalitas (NPWP, KTP, SIUP, Akta) untuk ${targetDeal?.company || form2DealId} telah lengkap. Skema: ${form2Data.product} (${form2Data.premiType}).`
+      );
+      showToast("Form 2 lengkap! Deal diteruskan ke antrean Prodev PKS.", "success");
+    } else {
+      showToast("Draft Form 2 tersimpan. Lengkapi legalitas untuk masuk Prodev.", "info");
+    }
+    setActiveTab("dashboard");
+  };
+
+  const handleAdvanceStage = (dealId, nextStage) => {
+    const target = deals.find((d) => d.id === dealId);
+    if (!target) return;
+
+    setDeals((prev) =>
+      prev.map((d) =>
+        d.id === dealId
+          ? {
+              ...d,
+              stage: nextStage,
+              status: nextStage === "live" ? "Sudah Berjalan" : d.status,
+              notes: [
+                ...d.notes,
+                {
+                  author:
+                    role === "bs"
+                      ? "Business Strategy"
+                      : role === "prodev"
+                      ? "Product Development"
+                      : "Marketing",
+                  time: "Baru saja",
+                  text: `Stage diperbarui menjadi ${getStageMeta(nextStage).label}.`,
+                },
+              ],
+            }
+          : d
+      )
+    );
+
+    if (nextStage === "prodev_pks") {
+      dispatchEmail(
+        "Form 2 + Legal Complete",
+        `[BCAi PKS Hub] Review BS Selesai -> Prodev PKS: ${target.company}`,
+        `Deal ${target.company} (${target.id}) telah disetujui BS untuk penyusunan PKS.`
+      );
+    } else if (nextStage === "live") {
+      dispatchEmail(
+        "Final PKS Uploaded",
+        `[BCAi PKS Hub] GO LIVE / TTD Selesai: ${target.company}`,
+        `Program kerjasama ${target.company} (${target.merchant}) resmi berstatus LIVE / Sudah Berjalan.`
+      );
+    }
+    showToast(`Stage ${target.company} diperbarui ke ${getStageMeta(nextStage).label}.`, "success");
+  };
+
+  const handleToggleWording = (dealId, key) => {
+    setDeals((prev) =>
+      prev.map((d) => {
+        if (d.id !== dealId) return d;
+        return {
+          ...d,
+          wordingChecklist: {
+            ...d.wordingChecklist,
+            [key]: !d.wordingChecklist[key],
+          },
+        };
+      })
+    );
+  };
+
+  const handleGenerateFinalPks = (dealId) => {
+    const target = deals.find((d) => d.id === dealId);
+    if (!target) return;
+    const fileName = `FINAL_PKS_${target.company.replace(/[^A-Za-z0-9]/g, "_")}.pdf`;
+
+    setDeals((prev) =>
+      prev.map((d) =>
+        d.id === dealId
+          ? {
+              ...d,
+              finalPksFile: fileName,
+              stage: d.stage === "live" ? "live" : "ttd_direktur",
+              notes: [
+                ...d.notes,
+                {
+                  author: "Prodev PKS",
+                  time: "Baru saja",
+                  text: `Final PKS (${fileName}) digenerate & diunggah untuk TTD Direktur.`,
+                },
+              ],
+            }
+          : d
+      )
+    );
+
+    dispatchEmail(
+      "Final PKS Uploaded",
+      `[BCAi PKS Hub] Final PKS Siap Diunduh: ${target.company}`,
+      `File ${fileName} sudah siap diunduh oleh Marketing untuk proses TTD Direktur Partner & Direktur BCAinsurance.`
+    );
+    showToast(`Final PKS (${fileName}) siap & notifikasi terkirim ke Marketing.`, "success");
+  };
+
+  const handleDownloadPks = (deal) => {
+    const content = [
+      "PERJANJIAN KERJASAMA (PKS) - BCAINSURANCE",
+      "==========================================",
+      `ID Deal       : ${deal.id}`,
+      `Perusahaan    : ${deal.company}`,
+      `Merchant      : ${deal.merchant}`,
+      `Wilayah/Cabang: ${deal.wilayah} - ${deal.cabang}`,
+      `Produk Utama  : ${deal.scheme.product}`,
+      `Skema Premi   : ${deal.scheme.premiType} | Jaminan: ${deal.scheme.coverage}`,
+      `Komisi        : ${deal.scheme.commission}`,
+      `Kanal Data    : ${deal.scheme.channel}`,
+      `Status Stage  : ${getStageMeta(deal.stage).label}`,
+      "",
+      "Ringkasan Klausula & Wording:",
+      `- Klausula Indemnity: ${deal.wordingChecklist.indemnityClause ? "OK" : "Pending"}`,
+      `- Persetujuan OJK/Data Tertanggung: ${deal.wordingChecklist.ojkDataApproval ? "OK" : "Pending"}`,
+      `- Komisi & Pajak: ${deal.wordingChecklist.commissionTax ? "OK" : "Pending"}`,
+      `- SLA Klaim & Operasional: ${deal.wordingChecklist.slaClaim ? "OK" : "Pending"}`,
+      "",
+      "Ruang Tanda Tangan:",
+      "Direktur Partner / Merchant            Direktur BCAinsurance",
+    ].join("\n");
+
+    const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = (deal.finalPksFile || `Draft_PKS_${deal.id}`).replace(/\.pdf$/i, ".txt");
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(`Mengunduh ringkasan PKS ${deal.company}.`, "info");
+  };
+
+  const handleAddNote = (dealId) => {
+    if (!newNote.trim()) return;
+    setDeals((prev) =>
+      prev.map((d) =>
+        d.id === dealId
+          ? {
+              ...d,
+              notes: [
+                ...d.notes,
+                {
+                  author:
+                    role === "bs"
+                      ? "Business Strategy"
+                      : role === "prodev"
+                      ? "Product Development"
+                      : "Marketing Cabang",
+                  time: "Baru saja",
+                  text: newNote.trim(),
+                },
+              ],
+            }
+          : d
+      )
+    );
+    setNewNote("");
+    showToast("Catatan tersimpan.", "success");
+  };
+
+  const handleAddContact = (e) => {
+    e.preventDefault();
+    if (!newContact.name.trim() || !newContact.email.trim()) return;
+    setContacts((prev) => [
+      ...prev,
+      {
+        id: `C-${Date.now()}`,
+        ...newContact,
+        active: true,
+      },
+    ]);
+    setNewContact({ role: "Marketing Cabang", name: "", scope: "Wilayah 3", email: "" });
+    showToast("Email penerima ditambahkan ke direktori.", "success");
+  };
+
+  const handleSendTestEmail = () => {
+    dispatchEmail(
+      "Form 1 Submitted",
+      "[BCAi PKS Hub] Uji Coba Notifikasi Email Otomatis",
+      "Ini adalah email uji coba dari BCA Insurance PKS Hub untuk memastikan integrasi routing ke email terdaftar berjalan."
+    );
+    showToast("Test email dikirim & tercatat di Outbox Log.", "success");
+  };
+
+  const navItems = [
+    { id: "dashboard", label: "Dashboard & Pipeline", icon: LayoutDashboard },
+    { id: "forms", label: "Input Form 1 & Form 2", icon: FilePlus2 },
+    { id: "prodev", label: "Prodev PKS Workspace", icon: FileCheck2 },
+    { id: "emails", label: "Email & Routing Center", icon: MailCheck },
+  ];
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+      {/* Toast Notification */}
+      {toast && (
+        <div
+          className={`fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium transition-all ${
+            toast.type === "error"
+              ? "bg-red-600 text-white border-red-700"
+              : toast.type === "info"
+              ? "bg-slate-900 text-white border-slate-800"
+              : "bg-[#00529C] text-white border-[#003f78]"
+          }`}
+        >
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>{toast.message}</span>
+        </div>
+      )}
+
+      {/* Topbar */}
+      <header className="sticky top-0 z-30 bg-white border-b border-slate-200">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              className="lg:hidden p-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50"
+              aria-label="Toggle Menu"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-lg bg-[#00529C] flex items-center justify-center text-white font-bold shadow-sm">
+                BCAi
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="font-bold text-slate-900 tracking-tight text-sm sm:text-base">
+                    BCA Insurance PKS Hub
+                  </span>
+                  <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-blue-50 text-[#00529C] border border-blue-200">
+                    Retail Affinity & BUSB
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-500 hidden sm:block">
+                  Logbook Terintegrasi • Form 1 & 2 • Prodev PKS • Email Automation
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Role Switcher */}
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+              {[
+                { id: "marketing", label: "Marketing" },
+                { id: "bs", label: "Business Strategy" },
+                { id: "prodev", label: "Prodev PKS" },
+              ].map((r) => (
+                <button
+                  key={r.id}
+                  onClick={() => {
+                    setRole(r.id);
+                    showToast(`Mode peran diubah ke ${r.label}.`, "info");
+                  }}
+                  className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                    role === r.id
+                      ? "bg-[#00529C] text-white shadow-sm"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  {r.label}
+                </button>
+              ))}
+            </div>
+
+            <button
+              onClick={handleResetDemo}
+              title="Reset Data Demo"
+              className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            >
+              <RotateCcw className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div className="flex-1 max-w-[1440px] w-full mx-auto flex">
+        {/* Sidebar */}
+        <aside
+          className={`${
+            mobileMenuOpen ? "fixed inset-y-16 left-0 z-40 block w-64 shadow-xl" : "hidden"
+          } lg:block lg:w-64 shrink-0 bg-white border-r border-slate-200 p-4`}
+        >
+          <div className="mb-4 p-3 rounded-xl bg-blue-50/70 border border-blue-100">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#00529C]">
+              Akses Aktif
+            </div>
+            <div className="text-sm font-bold text-slate-900 mt-0.5">
+              {role === "marketing" && "Marketing Cabang (Wilayah 3)"}
+              {role === "bs" && "Business Strategy (Global)"}
+              {role === "prodev" && "Product Development (PKS)"}
+            </div>
+            <div className="text-xs text-slate-600 mt-1 flex items-center gap-1">
+              {role === "marketing" ? (
+                <>
+                  <Lock className="w-3 h-3 text-amber-600" /> Terbatas wilayah sendiri
+                </>
+              ) : (
+                <>
+                  <ShieldCheck className="w-3 h-3 text-emerald-600" /> Visibilitas penuh semua cabang
+                </>
+              )}
+            </div>
+          </div>
+
+          <nav className="space-y-1">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => {
+                    setActiveTab(item.id);
+                    setMobileMenuOpen(false);
+                  }}
+                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                    active
+                      ? "bg-[#00529C] text-white shadow-sm"
+                      : "text-slate-700 hover:bg-slate-100"
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Icon className="w-4 h-4" />
+                    {item.label}
+                  </span>
+                  {item.id === "emails" && (
+                    <span
+                      className={`text-[11px] px-1.5 py-0.5 rounded-full font-semibold ${
+                        active ? "bg-white/20 text-white" : "bg-blue-100 text-[#00529C]"
+                      }`}
+                    >
+                      {emailLogs.length}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="mt-6 pt-4 border-t border-slate-200 space-y-2 text-xs text-slate-500">
+            <div className="font-semibold text-slate-700">Alur Ringkas PKS</div>
+            <p>1. Email/Portal Form 1 → Logbook</p>
+            <p>2. Form 2 & Legalitas → Validasi BS</p>
+            <p>3. Prodev Wording → Download Final PKS</p>
+            <p>4. TTD Direktur Partner & BCAi → Live</p>
+          </div>
+        </aside>
+
+        {/* Main Content */}
+        <main className="flex-1 p-4 sm:p-6 overflow-x-hidden">
+          {activeTab === "dashboard" && (
+            <div className="space-y-6">
+              {/* KPI Grid */}
+              <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+                <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+                  <div className="text-xs font-medium text-slate-500">Total Leads</div>
+                  <div className="text-2xl font-bold text-slate-900 mt-1">{kpis.total}</div>
+                  <div className="text-[11px] text-slate-500 mt-1">
+                    {role === "marketing" ? "Scope Wilayah 3" : "Semua Wilayah"}
+                  </div>
+                </div>
+                <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+                  <div className="text-xs font-medium text-slate-500">Active PKS</div>
+                  <div className="text-2xl font-bold text-[#00529C] mt-1">{kpis.activePks}</div>
+                  <div className="text-[11px] text-slate-500 mt-1">Prodev / TTD / Live</div>
+                </div>
+                <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+                  <div className="text-xs font-medium text-slate-500">Pending Prodev / Legal</div>
+                  <div className="text-2xl font-bold text-amber-600 mt-1">{kpis.pendingProdev}</div>
+                  <div className="text-[11px] text-slate-500 mt-1">Form 2 & Wording</div>
+                </div>
+                <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+                  <div className="text-xs font-medium text-slate-500">Live / Go-Live</div>
+                  <div className="text-2xl font-bold text-emerald-600 mt-1">{kpis.liveCount}</div>
+                  <div className="text-[11px] text-slate-500 mt-1">Sudah Berjalan</div>
+                </div>
+                <div className="col-span-2 lg:col-span-1 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+                  <div className="text-xs font-medium text-slate-500">Est. Premi Tahunan</div>
+                  <div className="text-lg sm:text-xl font-bold text-slate-900 mt-1">
+                    {formatIDR(kpis.totalPremium)}
+                  </div>
+                  <div className="text-[11px] text-emerald-600 mt-1">Proyeksi Retail & BUSB</div>
+                </div>
+              </div>
+
+              {/* Filter & Actions */}
+              <div className="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+                <div className="flex flex-wrap gap-2.5 flex-1">
+                  <div className="relative flex-1 min-w-[200px]">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Cari PT, Merchant, Cabang, PIC..."
+                      className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#00529C]/20"
+                    />
+                  </div>
+                  {role !== "marketing" && (
+                    <select
+                      value={filterWilayah}
+                      onChange={(e) => setFilterWilayah(e.target.value)}
+                      className="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white"
+                    >
+                      <option value="ALL">Semua Wilayah</option>
+                      <option value="Wilayah 1">Wilayah 1</option>
+                      <option value="Wilayah 3">Wilayah 3</option>
+                    </select>
+                  )}
+                  <select
+                    value={filterStage}
+                    onChange={(e) => setFilterStage(e.target.value)}
+                    className="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white"
+                  >
+                    <option value="ALL">Semua Stage</option>
+                    {STAGES.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.label}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={filterProduct}
+                    onChange={(e) => setFilterProduct(e.target.value)}
+                    className="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white"
+                  >
+                    <option value="ALL">Semua Produk</option>
+                    <option value="EEI">EEI</option>
+                    <option value="MPAR">MPAR</option>
+                    <option value="EW">EW</option>
+                    <option value="Travel">Travel</option>
+                    <option value="PA">PA</option>
+                  </select>
+                </div>
+
+                <button
+                  onClick={() => setActiveTab("forms")}
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#00529C] text-white text-sm font-semibold hover:bg-[#003f78] transition-colors shrink-0"
+                >
+                  <Plus className="w-4 h-4" /> Input Form 1 / 2
+                </button>
+              </div>
+
+              {/* Pipeline Table */}
+              <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                        <th className="py-3 px-4">Perusahaan & Merchant</th>
+                        <th className="py-3 px-4">Wilayah / Cabang</th>
+                        <th className="py-3 px-4">PIC & Sinergi</th>
+                        <th className="py-3 px-4">Produk & Potensi/Bln</th>
+                        <th className="py-3 px-4">Stage PKS</th>
+                        <th className="py-3 px-4">Dokumen PKS</th>
+                        <th className="py-3 px-4 text-right">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-sm">
+                      {scopedDeals.map((deal) => {
+                        const stageMeta = getStageMeta(deal.stage);
+                        return (
+                          <tr
+                            key={deal.id}
+                            onClick={() => setSelectedDealId(deal.id)}
+                            className="hover:bg-blue-50/40 cursor-pointer transition-colors"
+                          >
+                            <td className="py-3.5 px-4">
+                              <div className="font-semibold text-slate-900">{deal.company}</div>
+                              <div className="text-xs text-slate-500">
+                                {deal.merchant} • <span className="font-mono">{deal.id}</span>
+                              </div>
+                            </td>
+                            <td className="py-3.5 px-4">
+                              <div className="font-medium text-slate-800">{deal.cabang}</div>
+                              <div className="text-xs text-slate-500">{deal.wilayah}</div>
+                            </td>
+                            <td className="py-3.5 px-4">
+                              <div className="text-slate-800">{deal.pic}</div>
+                              <span
+                                className={`inline-flex items-center mt-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                                  deal.sinergiBca
+                                    ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                    : "bg-slate-100 text-slate-600"
+                                }`}
+                              >
+                                {deal.sinergiBca ? "Sinergi BCA" : "Non-Sinergi"}
+                              </span>
+                            </td>
+                            <td className="py-3.5 px-4">
+                              <div className="flex flex-wrap gap-1 mb-1">
+                                {deal.products.map((p) => (
+                                  <span
+                                    key={p}
+                                    className="px-1.5 py-0.5 rounded bg-blue-50 text-[#00529C] text-[10px] font-semibold"
+                                  >
+                                    {p}
+                                  </span>
+                                ))}
+                              </div>
+                              <div className="text-xs font-medium text-slate-700">
+                                {formatIDR(deal.monthlySalesPotential)}
+                              </div>
+                            </td>
+                            <td className="py-3.5 px-4">
+                              <div className="text-xs font-semibold text-slate-800 mb-1">
+                                {stageMeta.label} ({stageMeta.progress}%)
+                              </div>
+                              <div className="w-28 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                <div
+                                  className="h-full bg-[#00529C] rounded-full"
+                                  style={{ width: `${stageMeta.progress}%` }}
+                                />
+                              </div>
+                            </td>
+                            <td className="py-3.5 px-4" onClick={(e) => e.stopPropagation()}>
+                              {deal.finalPksFile ? (
+                                <button
+                                  onClick={() => handleDownloadPks(deal)}
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold hover:bg-emerald-100"
+                                >
+                                  <Download className="w-3.5 h-3.5" /> Final PKS
+                                </button>
+                              ) : (
+                                <span className="text-xs text-slate-400">Menunggu Prodev</span>
+                              )}
+                            </td>
+                            <td className="py-3.5 px-4 text-right">
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSelectedDealId(deal.id);
+                                }}
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-[#00529C] hover:underline"
+                              >
+                                Detail <ChevronRight className="w-3.5 h-3.5" />
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                      {scopedDeals.length === 0 && (
+                        <tr>
+                          <td colSpan={7} className="py-10 text-center text-slate-500 text-sm">
+                            Tidak ada data deal yang sesuai dengan filter.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === "forms" && (
+            <div className="max-w-4xl mx-auto space-y-5">
+              <div className="bg-white p-5 rounded-2xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900">
+                    Wizard Input Form 1 & Form 2 (BUSB / Retail Affinity)
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Setiap submit akan memperbarui Logbook & memicu notifikasi email otomatis ke PIC terdaftar.
+                  </p>
+                </div>
+                <div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200 shrink-0">
+                  <button
+                    onClick={() => setFormTab("form1")}
+                    className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold ${
+                      formTab === "form1" ? "bg-[#00529C] text-white" : "text-slate-600"
+                    }`}
+                  >
+                    Form 1: Inisiasi
+                  </button>
+                  <button
+                    onClick={() => setFormTab("form2")}
+                    className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold ${
+                      formTab === "form2" ? "bg-[#00529C] text-white" : "text-slate-600"
+                    }`}
+                  >
+                    Form 2: Pengajuan & Legalitas
+                  </button>
+                </div>
+              </div>
+
+              {formTab === "form1" ? (
+                <form
+                  onSubmit={handleSubmitForm1}
+                  className="bg-white p-6 rounded-2xl border border-slate-200 space-y-5"
+                >
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <div className="font-semibold text-slate-900">
+                      Formulir 1 — Inisiasi Kerjasama BCAinsurance
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handlePrefillForm1}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#00529C] bg-blue-50 px-3 py-1.5 rounded-lg hover:bg-blue-100"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" /> Isi Contoh Data
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Nama PIC
+                      </label>
+                      <input
+                        value={form1Data.pic}
+                        onChange={(e) => setForm1Data({ ...form1Data, pic: e.target.value })}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Kantor Cabang / Pusat
+                      </label>
+                      <input
+                        value={form1Data.cabang}
+                        onChange={(e) => setForm1Data({ ...form1Data, cabang: e.target.value })}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Wilayah
+                      </label>
+                      <select
+                        value={form1Data.wilayah}
+                        onChange={(e) => setForm1Data({ ...form1Data, wilayah: e.target.value })}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white"
+                      >
+                        <option value="Wilayah 1">Wilayah 1</option>
+                        <option value="Wilayah 3">Wilayah 3</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                    <div>
+                      <div className="text-sm font-semibold text-slate-900">Sinergi BCA</div>
+                      <div className="text-xs text-slate-500">
+                        Tandai jika merchant/partner merupakan ekosistem Sinergi BCA
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setForm1Data({ ...form1Data, sinergiBca: !form1Data.sinergiBca })
+                      }
+                      className={`px-4 py-1.5 rounded-lg text-xs font-bold ${
+                        form1Data.sinergiBca
+                          ? "bg-emerald-600 text-white"
+                          : "bg-slate-200 text-slate-700"
+                      }`}
+                    >
+                      {form1Data.sinergiBca ? "YA" : "TIDAK"}
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Nama Perusahaan (PT/CV) *
+                      </label>
+                      <input
+                        required
+                        value={form1Data.company}
+                        onChange={(e) => setForm1Data({ ...form1Data, company: e.target.value })}
+                        placeholder="Contoh: PT TANGS CIPTA SARANA"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Nama Merchant / Brand *
+                      </label>
+                      <input
+                        required
+                        value={form1Data.merchant}
+                        onChange={(e) => setForm1Data({ ...form1Data, merchant: e.target.value })}
+                        placeholder="Contoh: TANGS PONSEL"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Potensi Penjualan / Bulan (IDR)
+                      </label>
+                      <input
+                        type="number"
+                        value={form1Data.monthlySalesPotential}
+                        onChange={(e) =>
+                          setForm1Data({ ...form1Data, monthlySalesPotential: e.target.value })
+                        }
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Volume Transaksi / Bulan (pcs/trx)
+                      </label>
+                      <input
+                        type="number"
+                        value={form1Data.monthlyVolume}
+                        onChange={(e) =>
+                          setForm1Data({ ...form1Data, monthlyVolume: e.target.value })
+                        }
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                      Produk Asuransi yang Dapat Ditawarkan
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                      {["EEI", "MPAR", "EW", "Travel", "PA"].map((prod) => {
+                        const active = form1Data.products.includes(prod);
+                        return (
+                          <button
+                            type="button"
+                            key={prod}
+                            onClick={() =>
+                              setForm1Data({
+                                ...form1Data,
+                                products: active
+                                  ? form1Data.products.filter((x) => x !== prod)
+                                  : [...form1Data.products, prod],
+                              })
+                            }
+                            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${
+                              active
+                                ? "bg-[#00529C] text-white border-[#00529C]"
+                                : "bg-white text-slate-700 border-slate-200"
+                            }`}
+                          >
+                            {prod}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Partner Asuransi / Broker Existing
+                      </label>
+                      <input
+                        value={form1Data.existingPartner}
+                        onChange={(e) =>
+                          setForm1Data({ ...form1Data, existingPartner: e.target.value })
+                        }
+                        placeholder="Contoh: Cermati dan Qoala (Premi 50jt/bln)"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Lampiran Form 1 (Email/Docx)
+                      </label>
+                      <div className="flex items-center gap-2 px-3 py-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 text-xs text-slate-600">
+                        <Upload className="w-4 h-4 text-[#00529C]" />
+                        <input
+                          value={form1Data.form1File}
+                          onChange={(e) =>
+                            setForm1Data({ ...form1Data, form1File: e.target.value })
+                          }
+                          className="bg-transparent flex-1 focus:outline-none"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end gap-3 pt-2">
+                    <button
+                      type="submit"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#00529C] text-white text-sm font-semibold hover:bg-[#003f78]"
+                    >
+                      <Send className="w-4 h-4" /> Submit Form 1 & Kirim Notifikasi
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <form
+                  onSubmit={handleSubmitForm2}
+                  className="bg-white p-6 rounded-2xl border border-slate-200 space-y-5"
+                >
+                  <div className="border-b border-slate-100 pb-3">
+                    <div className="font-semibold text-slate-900">
+                      Formulir 2 — Pengajuan Kerjasama BUSB & Kelengkapan Legalitas
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Pilih Lead / Deal
+                      </label>
+                      <select
+                        value={form2DealId}
+                        onChange={(e) => setForm2DealId(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white"
+                      >
+                        {deals.map((d) => (
+                          <option key={d.id} value={d.id}>
+                            {d.id} — {d.company} ({d.cabang})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        NPWP Perusahaan
+                      </label>
+                      <input
+                        value={form2Data.npwp}
+                        onChange={(e) => setForm2Data({ ...form2Data, npwp: e.target.value })}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="text-xs font-semibold text-slate-700 mb-2">
+                      Checklist Dokumen Legalitas & Kepatuhan BUSB
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {[
+                        { key: "npwpOk", label: "NPWP Perusahaan" },
+                        { key: "ktpOk", label: "KTP Owner / Direktur" },
+                        { key: "siupOk", label: "Surat Izin Usaha (SIUP/NIB)" },
+                        { key: "aktaOk", label: "Akta Pendirian & Perubahan" },
+                        { key: "noSanction", label: "Tidak ada sanksi pembekuan usaha" },
+                        { key: "noBankruptcy", label: "Tidak dalam proses kepailitan" },
+                        { key: "noNegativeNews", label: "Tidak ada berita negatif signifikan" },
+                      ].map((item) => (
+                        <label
+                          key={item.key}
+                          className="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 cursor-pointer hover:bg-slate-50"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={form2Data[item.key]}
+                            onChange={(e) =>
+                              setForm2Data({ ...form2Data, [item.key]: e.target.checked })
+                            }
+                            className="rounded text-[#00529C]"
+                          />
+                          {item.label}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Produk Utama
+                      </label>
+                      <select
+                        value={form2Data.product}
+                        onChange={(e) => setForm2Data({ ...form2Data, product: e.target.value })}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white"
+                      >
+                        <option>Electronic Equipment Insurance (EEI)</option>
+                        <option>Movable Property All Risks (MPAR)</option>
+                        <option>Extended Warranty (EW)</option>
+                        <option>Travel Insurance</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Bentuk Premi
+                      </label>
+                      <select
+                        value={form2Data.premiType}
+                        onChange={(e) => setForm2Data({ ...form2Data, premiType: e.target.value })}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white"
+                      >
+                        <option>Tiering</option>
+                        <option>Rate</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Pengiriman Data
+                      </label>
+                      <select
+                        value={form2Data.channel}
+                        onChange={(e) => setForm2Data({ ...form2Data, channel: e.target.value })}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white"
+                      >
+                        <option>Uploader</option>
+                        <option>API</option>
+                        <option>Manual</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end">
+                    <button
+                      type="submit"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#00529C] text-white text-sm font-semibold hover:bg-[#003f78]"
+                    >
+                      <FileCheck2 className="w-4 h-4" /> Simpan Form 2 & Teruskan ke Prodev
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+          )}
+
+          {activeTab === "prodev" && (
+            <div className="space-y-5">
+              <div className="bg-white p-5 rounded-2xl border border-slate-200">
+                <h2 className="text-lg font-bold text-slate-900">
+                  Prodev PKS Workspace — Wording, Klausula & Final PKS
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Tim Prodev menyiapkan PKS merangkum klausula & lampiran. Marketing cukup mengunduh file Final PKS untuk TTD Direktur.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {deals.map((deal) => {
+                  const chk = deal.wordingChecklist;
+                  const doneCount = Object.values(chk).filter(Boolean).length;
+                  return (
+                    <div
+                      key={deal.id}
+                      className="bg-white p-5 rounded-2xl border border-slate-200 flex flex-col justify-between gap-4"
+                    >
+                      <div>
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="text-xs font-mono text-slate-400">{deal.id}</div>
+                            <h3 className="font-bold text-slate-900">{deal.company}</h3>
+                            <p className="text-xs text-slate-500">
+                              {deal.merchant} • {deal.cabang} ({deal.wilayah})
+                            </p>
+                          </div>
+                          <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-[#00529C]">
+                            {getStageMeta(deal.stage).label}
+                          </span>
+                        </div>
+
+                        <div className="mt-4 space-y-2">
+                          <div className="text-xs font-semibold text-slate-700">
+                            Checklist Wording & Klausula ({doneCount}/4)
+                          </div>
+                          {[
+                            { k: "indemnityClause", label: "Klausula Indemnity & Jaminan" },
+                            { k: "ojkDataApproval", label: "Persetujuan Data Tertanggung / OJK" },
+                            { k: "commissionTax", label: "Skema Komisi & Pajak" },
+                            { k: "slaClaim", label: "SLA Klaim & Pengiriman Data" },
+                          ].map((item) => (
+                            <label
+                              key={item.k}
+                              className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer"
+                            >
+                              <input
+                                type="checkbox"
+                                checked={chk[item.k]}
+                                onChange={() => handleToggleWording(deal.id, item.k)}
+                                className="rounded text-[#00529C]"
+                              />
+                              {item.label}
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                        {role === "prodev" || role === "bs" ? (
+                          <button
+                            onClick={() => handleGenerateFinalPks(deal.id)}
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#00529C] text-white text-xs font-semibold hover:bg-[#003f78]"
+                          >
+                            <Upload className="w-3.5 h-3.5" />
+                            {deal.finalPksFile ? "Update Final PKS" : "Generate & Upload Final PKS"}
+                          </button>
+                        ) : (
+                          <span className="text-xs text-slate-500">
+                            {deal.finalPksFile ? `File: ${deal.finalPksFile}` : "Menunggu Prodev"}
+                          </span>
+                        )}
+
+                        <button
+                          onClick={() => handleDownloadPks(deal)}
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50"
+                        >
+                          <Download className="w-3.5 h-3.5" /> Download PKS
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {activeTab === "emails" && (
+            <div className="space-y-5">
+              <div className="bg-white p-5 rounded-2xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900">
+                    Email Notification & Routing Center
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Kelola direktori email terdaftar, aturan pemicu otomatis, dan log pengiriman email.
+                  </p>
+                </div>
+                <button
+                  onClick={handleSendTestEmail}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#00529C] text-white text-xs font-semibold hover:bg-[#003f78]"
+                >
+                  <Send className="w-3.5 h-3.5" /> Kirim Test Email
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                {/* Directory & Rules */}
+                <div className="space-y-5">
+                  <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
+                    <h3 className="font-bold text-sm text-slate-900">Aturan Notifikasi Otomatis</h3>
+                    {rules.map((r) => (
+                      <div
+                        key={r.id}
+                        className="p-3 rounded-xl border border-slate-200 flex items-start justify-between gap-2"
+                      >
+                        <div>
+                          <div className="text-xs font-bold text-slate-900">{r.event}</div>
+                          <div className="text-[11px] text-slate-500 mt-0.5">{r.description}</div>
+                        </div>
+                        <button
+                          onClick={() =>
+                            setRules((prev) =>
+                              prev.map((x) => (x.id === r.id ? { ...x, enabled: !x.enabled } : x))
+                            )
+                          }
+                          className={`px-2.5 py-1 rounded-lg text-[10px] font-bold shrink-0 ${
+                            r.enabled
+                              ? "bg-emerald-100 text-emerald-800"
+                              : "bg-slate-100 text-slate-500"
+                          }`}
+                        >
+                          {r.enabled ? "AKTIF" : "OFF"}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
+                    <h3 className="font-bold text-sm text-slate-900">Direktori Email Terdaftar</h3>
+                    <div className="space-y-2">
+                      {contacts.map((c) => (
+                        <div
+                          key={c.id}
+                          className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs"
+                        >
+                          <div className="font-semibold text-slate-900">{c.name}</div>
+                          <div className="text-[#00529C] font-mono text-[11px]">{c.email}</div>
+                          <div className="text-[11px] text-slate-500">
+                            {c.role} • {c.scope}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <form onSubmit={handleAddContact} className="pt-2 space-y-2">
+                      <input
+                        value={newContact.name}
+                        onChange={(e) => setNewContact({ ...newContact, name: e.target.value })}
+                        placeholder="Nama PIC / Tim"
+                        className="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs"
+                      />
+                      <input
+                        type="email"
+                        value={newContact.email}
+                        onChange={(e) => setNewContact({ ...newContact, email: e.target.value })}
+                        placeholder="email@bcainsurance.co.id"
+                        className="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs"
+                      />
+                      <select
+                        value={newContact.role}
+                        onChange={(e) => setNewContact({ ...newContact, role: e.target.value })}
+                        className="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs bg-white"
+                      >
+                        <option>Marketing Cabang</option>
+                        <option>Business Strategy</option>
+                        <option>Product Development</option>
+                        <option>Legal & Approval</option>
+                      </select>
+                      <button
+                        type="submit"
+                        className="w-full py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800"
+                      >
+                        + Tambah Email
+                      </button>
+                    </form>
+                  </div>
+                </div>
+
+                {/* Outbox Logs */}
+                <div className="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
+                  <h3 className="font-bold text-sm text-slate-900">
+                    Outbox / Delivery Log ({emailLogs.length})
+                  </h3>
+                  <div className="space-y-3">
+                    {emailLogs.map((log) => (
+                      <div
+                        key={log.id}
+                        className="p-4 rounded-xl border border-slate-200 hover:border-blue-200 transition-colors"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-slate-900">{log.subject}</span>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            {log.status} • {log.timestamp}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-slate-500 mt-1 font-mono">
+                          To: {log.to}
+                        </div>
+                        <p className="text-xs text-slate-700 mt-2 bg-slate-50 p-3 rounded-lg">
+                          {log.body}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </main>
+      </div>
+
+      {/* Slide-over Deal Detail Drawer */}
+      {selectedDeal && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-[1px]">
+          <div className="w-full max-w-xl bg-white h-full shadow-2xl overflow-y-auto p-6 flex flex-col justify-between">
+            <div className="space-y-5">
+              <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-4">
+                <div>
+                  <div className="text-xs font-mono text-slate-400">{selectedDeal.id}</div>
+                  <h3 className="text-xl font-bold text-slate-900">{selectedDeal.company}</h3>
+                  <p className="text-xs text-slate-500">
+                    {selectedDeal.merchant} • {selectedDeal.cabang} ({selectedDeal.wilayah})
+                  </p>
+                </div>
+                <button
+                  onClick={() => setSelectedDealId(null)}
+                  className="p-2 rounded-lg hover:bg-slate-100 text-slate-600"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Stepper */}
+              <div>
+                <div className="text-xs font-semibold text-slate-700 mb-2">Progress PKS</div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {STAGES.map((st, idx) => {
+                    const currentIdx = STAGES.findIndex((s) => s.id === selectedDeal.stage);
+                    const done = idx <= currentIdx;
+                    return (
+                      <div
+                        key={st.id}
+                        className={`p-2 rounded-xl border text-xs font-medium ${
+                          done
+                            ? "bg-blue-50 border-blue-200 text-[#00529C]"
+                            : "bg-slate-50 border-slate-200 text-slate-400"
+                        }`}
+                      >
+                        {idx + 1}. {st.label}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Info Summary */}
+              <div className="grid grid-cols-2 gap-3 text-xs bg-slate-50 p-4 rounded-xl border border-slate-200">
+                <div>
+                  <span className="text-slate-500">PIC:</span>{" "}
+                  <strong className="text-slate-900">{selectedDeal.pic}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-500">Sinergi BCA:</span>{" "}
+                  <strong className="text-slate-900">
+                    {selectedDeal.sinergiBca ? "YA" : "TIDAK"}
+                  </strong>
+                </div>
+                <div>
+                  <span className="text-slate-500">Potensi/Bln:</span>{" "}
+                  <strong className="text-slate-900">
+                    {formatIDR(selectedDeal.monthlySalesPotential)}
+                  </strong>
+                </div>
+                <div>
+                  <span className="text-slate-500">Est. Premi/Thn:</span>{" "}
+                  <strong className="text-slate-900">
+                    {formatIDR(selectedDeal.estAnnualPremium)}
+                  </strong>
+                </div>
+                <div className="col-span-2">
+                  <span className="text-slate-500">Existing Partner:</span>{" "}
+                  <strong className="text-slate-900">{selectedDeal.existingPartner}</strong>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex flex-wrap gap-2">
+                {selectedDeal.stage !== "prodev_pks" && selectedDeal.stage !== "live" && (
+                  <button
+                    onClick={() => handleAdvanceStage(selectedDeal.id, "prodev_pks")}
+                    className="px-3.5 py-2 rounded-xl bg-[#00529C] text-white text-xs font-semibold hover:bg-[#003f78]"
+                  >
+                    Submit ke Prodev PKS
+                  </button>
+                )}
+                {(role === "prodev" || role === "bs") && (
+                  <button
+                    onClick={() => handleGenerateFinalPks(selectedDeal.id)}
+                    className="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800"
+                  >
+                    Upload Final PKS
+                  </button>
+                )}
+                {selectedDeal.stage !== "live" && (
+                  <button
+                    onClick={() => handleAdvanceStage(selectedDeal.id, "live")}
+                    className="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700"
+                  >
+                    Tandai Go Live
+                  </button>
+                )}
+                <button
+                  onClick={() => handleDownloadPks(selectedDeal)}
+                  className="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50"
+                >
+                  Download PKS
+                </button>
+              </div>
+
+              {/* Notes */}
+              <div className="space-y-2.5">
+                <div className="text-xs font-semibold text-slate-700">Catatan & Histori</div>
+                <div className="space-y-2 max-h-52 overflow-y-auto">
+                  {selectedDeal.notes.map((n, i) => (
+                    <div
+                      key={i}
+                      className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs"
+                    >
+                      <div className="flex justify-between text-[11px] text-slate-500">
+                        <strong className="text-slate-800">{n.author}</strong>
+                        <span>{n.time}</span>
+                      </div>
+                      <p className="text-slate-700 mt-1">{n.text}</p>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    value={newNote}
+                    onChange={(e) => setNewNote(e.target.value)}
+                    placeholder="Tambah catatan koordinasi..."
+                    className="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs"
+                  />
+                  <button
+                    onClick={() => handleAddNote(selectedDeal.id)}
+                    className="px-4 py-2 rounded-xl bg-[#00529C] text-white text-xs font-semibold"
+                  >
+                    Kirim
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
